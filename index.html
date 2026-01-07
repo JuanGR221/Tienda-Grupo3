@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Tienda Electrónica - Grupo 3</title>
+
+<style>
+body{font-family:Arial;margin:0;background:#f1f2f6}
+header{background:#2f3640;color:white;padding:25px;text-align:center}
+nav{background:#353b48;text-align:center;padding:10px}
+nav button{
+margin:5px;padding:10px 15px;
+border:none;border-radius:5px;
+background:#00a8ff;color:white
+}
+section{display:none;padding:20px}
+section.active{display:block}
+
+.productos{display:flex;flex-wrap:wrap;gap:15px;justify-content:center}
+.producto{
+background:white;width:180px;
+border-radius:8px;padding:15px;
+box-shadow:0 0 6px #bbb;
+text-align:center;cursor:pointer
+}
+
+.card{
+background:white;padding:20px;
+border-radius:8px;max-width:450px;
+margin:auto;box-shadow:0 0 10px #ccc
+}
+
+.add{
+background:#44bd32;color:white;border:none;
+padding:10px;border-radius:5px;width:100%;
+font-size:16px
+}
+
+input,select{width:100%;padding:8px;margin:6px 0}
+
+footer{background:#2f3640;color:white;text-align:center;padding:10px}
+
+/* MODAL */
+.modal{
+display:none;position:fixed;top:0;left:0;
+width:100%;height:100%;
+background:rgba(0,0,0,.6);
+justify-content:center;align-items:center
+}
+.modal-content{
+background:white;padding:20px;
+border-radius:8px;width:90%;max-width:340px;
+text-align:left
+}
+.close{float:right;font-weight:bold;cursor:pointer}
+
+/* FACTURA */
+.factura-box{
+background:white;max-width:420px;
+margin:auto;padding:20px;
+border-radius:10px;
+box-shadow:0 0 15px #aaa
+}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border-bottom:1px solid #ddd;padding:8px;text-align:center}
+.totales{text-align:right;margin-top:10px}
+.gracias{text-align:center;margin-top:15px;font-weight:bold;color:#44bd32}
+
+/* TARJETA */
+.pago-box{
+border:1px solid #ccc;
+border-radius:8px;
+padding:15px;
+margin-top:10px;
+background:#f9f9f9
+}
+.procesando{text-align:center;color:#e67e22}
+.aprobado{text-align:center;color:#44bd32;font-weight:bold}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🛒 Tienda de Útiles Escolares</h1>
+<p>Proyecto – Proceso de Software | Grupo 3</p>
+</header>
+
+<nav>
+<button onclick="mostrar('inicio')">Inicio</button>
+<button onclick="mostrar('productos')">Productos</button>
+<button onclick="mostrar('carrito')">Carrito</button>
+</nav>
+
+<section id="inicio" class="active">
+<div class="card" style="text-align:center">
+<h2>Bienvenido</h2>
+<p>Seleccione un producto para ver su información detallada</p>
+</div>
+</section>
+
+<section id="productos">
+<h2 style="text-align:center">Productos</h2>
+<div class="productos" id="listaProductos"></div>
+</section>
+
+<section id="carrito">
+<div class="card">
+<h2>🛒 Carrito</h2>
+<ul id="listaCarrito"></ul>
+<h3>Total: $<span id="total">0.00</span></h3>
+
+<select id="metodo" onchange="mostrarPagoTarjeta()">
+<option value="">Método de pago</option>
+<option value="Efectivo">Efectivo</option>
+<option value="Tarjeta">Tarjeta</option>
+</select>
+
+<div id="pagoTarjeta" class="pago-box" style="display:none">
+<h4>💳 Pago con tarjeta</h4>
+<input placeholder="Número de tarjeta">
+<input placeholder="Nombre del titular">
+<input placeholder="Fecha vencimiento">
+<input placeholder="CVV">
+<p id="procesando" class="procesando" style="display:none">Procesando pago...</p>
+<p id="aprobado" class="aprobado" style="display:none">✔ Pago aprobado</p>
+</div>
+
+<button class="add" onclick="pagar()">Generar factura</button>
+</div>
+</section>
+
+<section id="factura">
+<div class="factura-box">
+<h2 style="text-align:center">🧾 FACTURA ELECTRÓNICA</h2>
+<p><b>Fecha:</b> <span id="fechaFactura"></span></p>
+<p><b>N° Factura:</b> F-00<span id="numFactura"></span></p>
+
+<table>
+<thead>
+<tr><th>Producto</th><th>Precio</th></tr>
+</thead>
+<tbody id="detalleFactura"></tbody>
+</table>
+
+<div class="totales">
+<p>Subtotal: $<span id="sub"></span></p>
+<p>IVA (12%): $<span id="iva"></span></p>
+<h3>Total: $<span id="totalFinal"></span></h3>
+</div>
+
+<button class="add" onclick="finalizar()">Finalizar</button>
+<p class="gracias">Gracias por su compra</p>
+</div>
+</section>
+
+<!-- MODAL DETALLE -->
+<div class="modal" id="modal">
+<div class="modal-content">
+<span class="close" onclick="cerrarModal()">X</span>
+<h3 id="mNombre"></h3>
+<p id="mDescripcion"></p>
+
+<ul>
+<li><b>Categoría:</b> <span id="mCategoria"></span></li>
+<li><b>Uso:</b> <span id="mUso"></span></li>
+<li><b>Disponibilidad:</b> En stock</li>
+</ul>
+
+<p><b>Precio:</b> $<span id="mPrecio"></span></p>
+<button class="add" onclick="agregarDesdeModal()">Agregar al carrito</button>
+</div>
+</div>
+
+<footer>Grupo 3 – 2026</footer>
+
+<script>
+const productos=[
+["Cuaderno",3.50,"Cuaderno universitario de 100 hojas","Papelería","Uso académico"],
+["Mochila",18.00,"Mochila escolar resistente","Accesorios","Transporte de útiles"],
+["Lápiz",0.50,"Lápiz HB","Papelería","Escritura"],
+["Esfero",1.00,"Esfero azul","Papelería","Escritura"],
+["Borrador",0.75,"Borrador escolar","Papelería","Corrección"],
+["Regla",1.50,"Regla 30 cm","Papelería","Medición"],
+["Colores",6.00,"Caja de colores","Arte","Dibujo"],
+["Calculadora",25.00,"Calculadora científica","Electrónica","Cálculos"]
+];
+
+let carrito=[],total=0,seleccionado=null,numFactura=1;
+
+productos.forEach((p,i)=>{
+listaProductos.innerHTML+=`
+<div class="producto" onclick="verDetalle(${i})">
+<h4>${p[0]}</h4>
+<p>$${p[1].toFixed(2)}</p>
+</div>`;
+});
+
+function mostrar(id){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function verDetalle(i){
+seleccionado=productos[i];
+mNombre.innerText=seleccionado[0];
+mDescripcion.innerText=seleccionado[2];
+mCategoria.innerText=seleccionado[3];
+mUso.innerText=seleccionado[4];
+mPrecio.innerText=seleccionado[1].toFixed(2);
+modal.style.display="flex";
+}
+
+function cerrarModal(){modal.style.display="none";}
+
+function agregarDesdeModal(){
+carrito.push({n:seleccionado[0],p:seleccionado[1]});
+total+=seleccionado[1];
+cerrarModal();
+renderCarrito();
+mostrar("carrito");
+}
+
+function renderCarrito(){
+listaCarrito.innerHTML="";
+carrito.forEach(x=>listaCarrito.innerHTML+=`<li>${x.n} - $${x.p.toFixed(2)}</li>`);
+total.innerText=total.toFixed(2);
+}
+
+function mostrarPagoTarjeta(){
+pagoTarjeta.style.display=metodo.value==="Tarjeta"?"block":"none";
+}
+
+function pagar(){
+if(carrito.length===0){alert("Carrito vacío");return;}
+if(metodo.value===""){alert("Seleccione método de pago");return;}
+
+if(metodo.value==="Tarjeta"){
+procesando.style.display="block";
+setTimeout(()=>{
+procesando.style.display="none";
+aprobado.style.display="block";
+generarFactura();
+},1200);
+}else{generarFactura();}
+}
+
+function generarFactura(){
+detalleFactura.innerHTML="";
+let subtotal=0;
+carrito.forEach(x=>{
+subtotal+=x.p;
+detalleFactura.innerHTML+=`<tr><td>${x.n}</td><td>$${x.p.toFixed(2)}</td></tr>`;
+});
+let iva=subtotal*0.12;
+sub.innerText=subtotal.toFixed(2);
+iva.innerText=iva.toFixed(2);
+totalFinal.innerText=(subtotal+iva).toFixed(2);
+fechaFactura.innerText=new Date().toLocaleDateString();
+numFactura.innerText=numFactura++;
+mostrar("factura");
+}
+
+function finalizar(){
+carrito=[];total=0;
+renderCarrito();
+aprobado.style.display="none";
+mostrar("inicio");
+}
+</script>
+
+</body>
+</html>
